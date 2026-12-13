@@ -46,7 +46,7 @@ html{scroll-padding-top:72px}
 .atlas{position:relative;background:var(--around);display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:min(78vh,680px)}
 .fig{position:relative;min-height:420px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .prov{stroke:var(--bg);stroke-width:1.3;cursor:pointer;transition:opacity .15s}
-.prov:hover,.prov.on{stroke:var(--ink);stroke-width:2}
+.hl{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;pointer-events:none}
 .pl .prov{stroke:light-dark(#fafaf8,#5b5d5e)}
 .lake{fill:var(--sea);stroke:light-dark(#7fb6c6,#2d6074);stroke-width:.8;pointer-events:none}
 .lbl{font-size:11px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
@@ -195,7 +195,7 @@ const LAYERS={
     labels:['−15% or more','−15% to −8%','−8% to −3%','−3% to 0%','growth'],fmt:v=>(v>0?'+':'')+v.toFixed(1)+'%',src:'Statistical Committee of Armenia, 2011 and 2022 censuses'},
   places:{name:'Places',title:'Places',src:'Pins come from places.csv'}
 };
-let geo=null,lake=null,places=[],layer='hdi',sel=null;
+let geo=null,lake=null,places=[],layer='hdi',sel=null,lastW=0,lastH=0;
 const colorOf=(L,v)=>{for(let i=0;i<L.bins.length;i++)if(v<L.bins[i])return L.cols[i];return L.cols[L.cols.length-1]};
 
 function parseCSV(t){
@@ -237,14 +237,18 @@ const hideTip=()=>tip.style.opacity=0;
 function draw(){
   if(!geo)return;
   const s=$('map'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+   if(Math.abs(W-lastW)<2&&Math.abs(H-lastH)<2)return;lastW=W;lastH=H;
   const proj=d3.geoMercator().fitExtent([[24,24],[W-24,H-24]],geo),path=d3.geoPath(proj);
   svg.selectAll('*').remove();
   svg.append('g').selectAll('path').data(geo.features).join('path').attr('class','prov').attr('d',path)
     .on('mousemove',(ev,d)=>{readout(d.properties);const L=LAYERS[layer];showTip(ev,`<b>${esc(d.properties.name)}</b>`+(layer=='places'?'':' · '+esc(L.fmt(d.properties[L.key]))))})
-    .on('mouseenter',function(){d3.select(this).raise()})
-    .on('mouseleave',()=>{hideTip();readout(sel);svg.select('.prov.on').raise()})
-    .on('click',function(ev,d){sel=d.properties;readout(sel);svg.selectAll('.prov').classed('on',x=>x.properties===sel);d3.select(this).raise()});  if(lake)svg.append('path').datum(lake.features[0]).attr('class','lake').attr('d',path);
-  if(W>=520)svg.append('g').selectAll('text').data(geo.features).join('text').attr('class','lbl')
+    .on('mouseenter',(ev,d)=>hov.attr('d',path(d)))
+    .on('mouseleave',()=>{hideTip();readout(sel);hov.attr('d',null)})
+    .on('click',(ev,d)=>{sel=d.properties;readout(sel);selHl.attr('d',path(d))});
+  if(lake)svg.append('path').datum(lake.features[0]).attr('class','lake').attr('d',path);
+  const selF=sel&&geo.features.find(f=>f.properties===sel);
+  const selHl=svg.append('path').attr('class','hl').attr('d',selF?path(selF):null),hov=svg.append('path').attr('class','hl');
+   if(W>=520)svg.append('g').selectAll('text').data(geo.features).join('text').attr('class','lbl')
     .attr('transform',d=>{let [x,y]=path.centroid(d);if(d.properties.name=='Gegharkunik')[x,y]=proj([45.45,40.05]);return `translate(${x},${y})`})
     .text(d=>d.properties.name);
   svg.append('g').attr('id','pins');
