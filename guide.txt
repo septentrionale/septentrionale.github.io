@@ -70,7 +70,7 @@ Each entry is light-dark(LIGHT,DARK) – because the website has both light and 
 --ink: is the main text color
 --soft: is for the secondary text, like captions.
 --around: The area around Armenia in the map
---sea: Lake seven
+--sea: Lake sevan
 --line: Thin borders
 --brown: Links and accents (yes, this is cyan, not brown, but it was easier to just leave the variable name "brown")
 --pin: the place pins and the keyboard focus outline
