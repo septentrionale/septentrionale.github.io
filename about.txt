@@ -1,0 +1,7 @@
+name: Natalia Smith
+tagline: PCV & Geographer
+location: Armenia
+email: ncsmith@gmail.com
+linkedin: https://www.linkedin.com/in/nataliacsmith/
+cv:
+bio: I'm a geographer who loves making beautiful maps about interesting places. I'm currently serving as a Peace Corps Volunteer in Armenia. I work in QGIS and ArcGIS, and I'm excited to show you my products on my website! 

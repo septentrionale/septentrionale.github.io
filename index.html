@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps of Armenia</title>
+<meta name="claude:search" content="A geographer's portfolio website built around an interactive atlas of Armenia's provinces. Visitors switch map layers such as human development, population, density and population change, hover provinces for figures, browse a gallery of finished maps and download the underlying data. Styled like a printed survey map with a legend panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* You can change style elements by editing just a few lines in this file. Look at README.txt for more details.
+   FONT: Line 9 and 19.
+   COLORS: Line 16 
+   MAP COLORS: Line 185 and 186 
+   MISCELLANEOUS: Line 50,51,53,108,137,258 – see more in README.txt */
+:root{color-scheme:light dark;--bg:light-dark(#F8ECF8,#792a79);--ink:light-dark(#13242e,#e8efe9);--soft:light-dark(#4a5a63,#9fb2b8);--sea:light-dark(#301ee3,#1d1291);--around:light-dark(#d5eddc,#2e571e);--line:light-dark(#f2a0c0,#901443);--brown:light-dark(#95eded,#069D9D);--pin:#f70909;--panel:light-dark(#F8ECF8ee,#792a79ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Bitter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+a{color:var(--brown)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.top b{font-weight:800;font-size:18px}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+.top nav a{color:var(--ink);text-decoration:none;padding:10px 0}
+.top nav a:hover{color:var(--brown)}
+</style>
+<header class="top">
+  <b id="siteName">Natalia Smith</b>
+  <nav><a href="#atlas">Atlas</a><a href="#maps">Maps</a><a href="#data">Data</a><a href="#about">About</a></nav>
+</header>
+
+<style>
+.atlas{position:relative;background:var(--around);display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:min(78vh,680px)}
+.fig{position:relative;min-height:420px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.prov{stroke:var(--bg);stroke-width:1.3;cursor:pointer;transition:opacity .15s}
+.prov:hover,.prov.on{stroke:var(--ink);stroke-width:2}
+.pl .prov{stroke:light-dark(#fafaf8,#5b5d5e)}
+.lake{fill:var(--sea);stroke:light-dark(#7fb6c6,#2d6074);stroke-width:.8;pointer-events:none}
+.lbl{font-size:11px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
+.pin{fill:var(--pin);stroke:#fff;stroke-width:2;cursor:pointer}
+.panel{background:var(--panel);border-left:1px solid var(--line);padding:28px 24px;display:flex;flex-direction:column;gap:18px}
+.panel h1{font-size:clamp(32px,4vw,44px);font-weight:800}
+.panel .tag{color:var(--soft);margin-top:6px}
+.layers{display:flex;flex-direction:column;gap:6px}
+.layers button{text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+.layers button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.key{font-size:13px}
+.key h3{font-size:14px;margin-bottom:8px}
+.key .row{display:flex;align-items:center;gap:8px;padding:2px 0}
+.key i{width:22px;height:14px;border-radius:3px;flex:none}
+.readout{font-size:14px;border-top:1px solid var(--line);padding-top:12px;min-height:72px}
+.readout strong{display:block;font-size:17px}
+.src{font-size:13px;color:var(--soft)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:4px;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:2}
+.msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--soft)}
+@media(max-width:860px){.atlas{grid-template-columns:1fr}.panel{border-left:0;border-top:1px solid var(--line)}.panel .intro{order:-1}.fig{min-height:360px}}
+</style>
+<section class="atlas" id="atlas" aria-label="Interactive atlas of Armenia">
+  <div class="fig" id="fig">
+    <svg id="map" role="img" aria-label="Map of Armenia's provinces"></svg>
+    <div class="tip" id="tip"></div>
+    <p class="msg" id="msg">Loading map…</p>
+  </div>
+  <aside class="panel">
+    <div class="intro">
+      <h1>Armenia, mapped</h1>
+      <p class="tag" id="tagline">Geographer and GIS analyst</p>
+    </div>
+    <div class="layers" id="layers" role="group" aria-label="Map layer"></div>
+    <div class="key" id="key"></div>
+    <div class="readout" id="readout" aria-live="polite">Hover or tap a province.</div>
+    <p class="src" id="src"></p>
+  </aside>
+</section>
+
+<style>
+.tbl{margin-top:4px}
+.tbl summary{cursor:pointer;padding:12px 0;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--soft)}
+.scroll{overflow-x:auto}
+</style>
+<section class="band" style="padding-block:20px 0">
+  <div class="wrap">
+    <details class="tbl"><summary>Show the figures as a table</summary>
+      <div class="scroll"><table id="table"><thead><tr><th>Province</th><th>Capital</th><th>HDI 2023</th><th>Population 2022</th><th>Change since 2011</th><th>People per km²</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px;margin-top:28px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:light-dark(#F8ECF8,#792a79);display:flex;flex-direction:column}
+.card button{all:unset;cursor:pointer;display:block;aspect-ratio:4/3;background:var(--around)}
+.card button:focus-visible{outline:3px solid var(--pin)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .txt{padding:14px 16px 18px}
+.card h3{font-size:19px;font-weight:800}
+.card .meta{font-size:13px;color:var(--soft);margin:4px 0 8px}
+.card p{margin:0;font-size:15px}
+.lead{color:var(--soft);max-width:65ch;margin:10px 0 0}
+dialog{border:0;padding:0;max-width:min(1100px,94vw);background:var(--bg);color:var(--ink);border-radius:8px}
+dialog::backdrop{background:#0d1c24cc}
+dialog img{display:block;max-width:100%;max-height:72vh;margin:0 auto}
+.dlg{padding:14px 18px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.dlg button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+</style>
+<section class="band" id="maps">
+  <div class="wrap">
+    <h2>Maps</h2>
+    <p class="lead">Selected cartography and analysis.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+<dialog id="dlg" aria-label="Map viewer">
+  <img id="dImg" alt="">
+  <div class="dlg"><div><strong id="dTitle"></strong><div class="src" id="dMeta"></div></div>
+    <div style="display:flex;gap:8px"><button id="dPrev">Previous</button><button id="dNext">Next</button><button id="dClose">Close</button></div></div>
+</dialog>
+
+<style>
+.data{background:light-dark(#f7c6f7,#841b84)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.dl a{display:block;padding:16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.dl a b{display:block;color:var(--brown)}
+.dl a span{font-size:14px;color:var(--soft)}
+.notes{font-size:14px;color:var(--soft);max-width:75ch;margin-top:24px}
+.notes li{margin-bottom:6px}
+</style>
+<section class="band data" id="data">
+  <div class="wrap">
+    <h2>Data</h2>
+    <p class="lead">The province layer behind the atlas, ready to drop into QGIS or ArcGIS.</p>
+    <div class="dl">
+      <a href="data/armenia_marzer.geojson"><b>armenia_marzer.geojson</b><span>11 provinces, WGS 84, with all attributes joined</span></a>
+      <a href="data/armenia_marzer.csv"><b>armenia_marzer.csv</b><span>Same attributes as a table, joinable on iso_code</span></a>
+      <a href="data/lake_sevan.geojson"><b>lake_sevan.geojson</b><span>Lake Sevan outline</span></a>
+    </div>
+    <ul class="notes">
+      <li>Boundaries: Natural Earth 1:10m admin-1 (public domain). Generalised; not for precise measurement.</li>
+      <li>Population and area: Statistical Committee of Armenia, 2011 and 2022 censuses (permanent population). Gegharkunik's area includes Lake Sevan, which lowers its density.</li>
+      <li>Human Development Index: Global Data Lab, Subnational HDI, 2023 values.</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:start}
+.about p{max-width:65ch;margin:16px 0 0}
+.contact{border-left:3px solid var(--brown);padding-left:18px}
+.contact div{margin-bottom:10px}
+.contact small{display:block;color:var(--soft);font-size:13px}
+footer{padding:24px max(5vw,16px);border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+@media(max-width:700px){.about{grid-template-columns:1fr}}
+</style>
+<section class="band" id="about">
+  <div class="wrap about">
+    <div><h2>About</h2><p id="bio"></p></div>
+    <div class="contact" id="contact"></div>
+  </div>
+</section>
+<footer><span id="foot">Natalia Smith</span> · Map data: Natural Earth, Statistical Committee of Armenia, Global Data Lab</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('en-US');
+const SEQ=['#F8EDF8','#EBCBEA','#DFAADD','#D186CF','#C567C2'];
+const DIV=['#E8FCFC','#AEF5F3','#687294','#A866C7','#9C50BF'];
+const LAYERS={
+  hdi:{name:'Human development',title:'Human Development Index, 2023',key:'hdi_2023',bins:[0.78,0.79,0.80,0.82],cols:SEQ,
+    labels:['under 0.780','0.780–0.789','0.790–0.799','0.800–0.819','0.820 and above'],fmt:v=>v.toFixed(3),src:'Global Data Lab, Subnational HDI'},
+  pop:{name:'Population',title:'Permanent population, 2022 census',key:'pop_2022',bins:[120000,200000,240000,300000],cols:SEQ,
+    labels:['under 120,000','120,000–199,999','200,000–239,999','240,000–299,999','300,000 and above'],fmt:v=>nf.format(v),src:'Statistical Committee of Armenia'},
+  density:{name:'Population density',title:'People per km², 2022',key:'density_2022',bins:[40,60,100,150],cols:SEQ,
+    labels:['under 40','40–59','60–99','100–149','150 and above'],fmt:v=>nf.format(Math.round(v))+' per km²',src:'Statistical Committee of Armenia; Gegharkunik includes Lake Sevan'},
+  change:{name:'Population change',title:'Population change, 2011–2022',key:'pop_change_pct',bins:[-15,-8,-3,0],cols:DIV,
+    labels:['−15% or more','−15% to −8%','−8% to −3%','−3% to 0%','growth'],fmt:v=>(v>0?'+':'')+v.toFixed(1)+'%',src:'Statistical Committee of Armenia, 2011 and 2022 censuses'},
+  places:{name:'Places',title:'Places',src:'Pins come from places.csv'}
+};
+let geo=null,lake=null,places=[],layer='hdi',sel=null;
+const colorOf=(L,v)=>{for(let i=0;i<L.bins.length;i++)if(v<L.bins[i])return L.cols[i];return L.cols[L.cols.length-1]};
+
+function parseCSV(t){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){row.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);
+  const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());
+  return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()])));
+}
+const get=(u,type)=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return type=='json'?r.json():r.text()});
+
+/* layer buttons */
+$('layers').innerHTML=Object.entries(LAYERS).map(([k,L])=>`<button data-k="${k}" aria-pressed="${k==layer}">${L.name}</button>`).join('');
+$('layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.k;
+  for(const x of $('layers').children)x.setAttribute('aria-pressed',x.dataset.k==layer);paint()});
+
+function key(){
+  const L=LAYERS[layer];
+  if(layer=='places'){$('key').innerHTML=`<h3>Places</h3><div class="row"><i style="background:var(--pin);border-radius:50%;width:14px"></i>${places.length} pinned place${places.length==1?'':'s'}</div>`}
+  else $('key').innerHTML=`<h3>${L.title}</h3>`+L.cols.map((c,i)=>`<div class="row"><i style="background:${c}"></i>${L.labels[i]}</div>`).join('');
+  $('src').textContent='Source: '+L.src;
+}
+function readout(p){
+  if(!p){$('readout').textContent='Hover or tap a province.';return}
+  const L=LAYERS[layer];
+  $('readout').innerHTML=`<strong>${esc(p.name)}</strong>${esc(p.name_hy)} · capital ${esc(p.capital)}<br>`+
+    (layer=='places'?`Population ${nf.format(p.pop_2022)}`:`${esc(L.title)}: <b>${esc(L.fmt(p[L.key]))}</b>`);
+}
+
+const svg=d3.select('#map'),tip=$('tip');
+function showTip(ev,html){const r=$('fig').getBoundingClientRect();tip.innerHTML=html;tip.style.opacity=1;
+  let x=ev.clientX-r.left+12,y=ev.clientY-r.top+12;if(x+tip.offsetWidth>r.width)x-=tip.offsetWidth+24;tip.style.left=x+'px';tip.style.top=y+'px'}
+const hideTip=()=>tip.style.opacity=0;
+
+function draw(){
+  if(!geo)return;
+  const s=$('map'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const proj=d3.geoMercator().fitExtent([[24,24],[W-24,H-24]],geo),path=d3.geoPath(proj);
+  svg.selectAll('*').remove();
+  svg.append('g').selectAll('path').data(geo.features).join('path').attr('class','prov').attr('d',path)
+    .on('mousemove',(ev,d)=>{readout(d.properties);const L=LAYERS[layer];showTip(ev,`<b>${esc(d.properties.name)}</b>`+(layer=='places'?'':' · '+esc(L.fmt(d.properties[L.key]))))})
+    .on('mouseleave',()=>{hideTip();readout(sel)})
+    .on('click',(ev,d)=>{sel=d.properties;readout(sel);svg.selectAll('.prov').classed('on',x=>x.properties===sel)});
+  if(lake)svg.append('path').datum(lake.features[0]).attr('class','lake').attr('d',path);
+  if(W>=520)svg.append('g').selectAll('text').data(geo.features).join('text').attr('class','lbl')
+    .attr('transform',d=>{let [x,y]=path.centroid(d);if(d.properties.name=='Gegharkunik')[x,y]=proj([45.45,40.05]);return `translate(${x},${y})`})
+    .text(d=>d.properties.name);
+  svg.append('g').attr('id','pins');
+  paint(proj);
+}
+let lastProj=null;
+function paint(proj){
+  if(proj)lastProj=proj;if(!geo)return;
+  const L=LAYERS[layer];
+  svg.classed('pl',layer=='places');
+  svg.selectAll('.prov').attr('fill',d=>layer=='places'?'#fbfbf2':colorOf(L,d.properties[L.key]));
+  svg.selectAll('.prov').style('fill',layer=='places'?'var(--bg)':null);
+  const pins=svg.select('#pins');pins.selectAll('*').remove();
+  if(layer=='places'&&lastProj)pins.selectAll('circle').data(places).join('circle').attr('class','pin').attr('r',7)
+    .attr('cx',d=>lastProj([+d.lon,+d.lat])[0]).attr('cy',d=>lastProj([+d.lon,+d.lat])[1])
+    .on('mousemove',(ev,d)=>showTip(ev,`<b>${esc(d.name)}</b>${d.note?'<br>'+esc(d.note):''}`))
+    .on('click',(ev,d)=>{$('readout').innerHTML=`<strong>${esc(d.name)}</strong>${esc(d.note)}`})
+    .on('mouseleave',hideTip);
+  key();readout(sel);
+}
+const ro=new ResizeObserver(draw);ro.observe($('map'));
+
+function table(){
+  const rows=geo.features.map(f=>f.properties).sort((a,b)=>b.hdi_2023-a.hdi_2023);
+  $('table').tBodies[0].innerHTML=rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.capital)}</td><td>${p.hdi_2023.toFixed(3)}</td><td>${nf.format(p.pop_2022)}</td><td>${(p.pop_change_pct>0?'+':'')+p.pop_change_pct.toFixed(1)}%</td><td>${nf.format(Math.round(p.density_2022))}</td></tr>`).join('');
+}
+
+/* gallery */
+let maps=[],cur=0;
+function gallery(){
+  $('grid').innerHTML=maps.length?maps.map((m,i)=>`<article class="card"><button data-i="${i}" aria-label="Open ${esc(m.title)}"><img src="${esc(m.image)}" alt="${esc(m.title)}" loading="lazy"></button>
+    <div class="txt"><h3>${esc(m.title)}</h3><div class="meta">${[m.date,m.tools].filter(Boolean).map(esc).join(' · ')}</div><p>${esc(m.description)}</p>
+    ${m.link?`<p style="margin-top:8px"><a href="${esc(m.link)}">More about this project</a></p>`:''}</div></article>`).join('')
+    :'<p class="lead">No maps yet. Add a row to maps.csv.</p>';
+}
+function openMap(i){cur=(i+maps.length)%maps.length;const m=maps[cur];$('dImg').src=m.image;$('dImg').alt=m.title;$('dTitle').textContent=m.title;
+  $('dMeta').textContent=[m.date,m.tools].filter(Boolean).join(' · ');if(!$('dlg').open)$('dlg').showModal()}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)openMap(+b.dataset.i)});
+$('dPrev').onclick=()=>openMap(cur-1);$('dNext').onclick=()=>openMap(cur+1);$('dClose').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('keydown',e=>{if(e.key=='ArrowLeft')openMap(cur-1);if(e.key=='ArrowRight')openMap(cur+1)});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+
+/* about.txt */
+function about(t){
+  const a={};for(const line of t.split(/\r?\n/)){const m=line.match(/^\s*([a-z]+)\s*:\s*(.*)$/i);if(m)a[m[1].toLowerCase()]=m[2].trim()}
+  if(a.name){$('siteName').textContent=a.name;$('foot').textContent=a.name;document.title=a.name+' · Maps'}
+  if(a.tagline)$('tagline').textContent=a.tagline;
+  $('bio').textContent=a.bio||'';
+  const url=u=>/^https?:\/\//.test(u)?u:'';
+  $('contact').innerHTML=[
+    a.email&&`<div><small>Email</small><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></div>`,
+    a.location&&`<div><small>Based in</small>${esc(a.location)}</div>`,
+    url(a.linkedin)&&`<div><small>LinkedIn</small><a href="${esc(a.linkedin)}">${esc(a.linkedin.replace(/^https?:\/\/(www\.)?/,''))}</a></div>`,
+    a.cv&&`<div><small>CV</small><a href="${esc(a.cv)}">Download CV</a></div>`].filter(Boolean).join('');
+}
+
+Promise.allSettled([get('data/armenia_marzer.geojson','json'),get('data/lake_sevan.geojson','json'),get('places.csv'),get('maps.csv'),get('about.txt')])
+.then(([g,l,p,m,a])=>{
+  if(g.status!='fulfilled'){$('msg').textContent='The map data could not load. If you opened this file straight from your computer, view it through its web address instead (for example GitHub Pages): browsers block pages from reading local files.';return}
+  $('msg').remove();geo=g.value;if(l.status=='fulfilled')lake=l.value;
+  if(p.status=='fulfilled')places=parseCSV(p.value).filter(x=>isFinite(+x.lat)&&isFinite(+x.lon)&&x.lat!=='');
+  if(m.status=='fulfilled')maps=parseCSV(m.value).filter(x=>x.title&&x.image);
+  if(a.status=='fulfilled')about(a.value);
+  table();gallery();draw();
+});
+}
+</script>
+</body>
+</html>
