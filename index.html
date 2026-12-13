@@ -241,9 +241,9 @@ function draw(){
   svg.selectAll('*').remove();
   svg.append('g').selectAll('path').data(geo.features).join('path').attr('class','prov').attr('d',path)
     .on('mousemove',(ev,d)=>{readout(d.properties);const L=LAYERS[layer];showTip(ev,`<b>${esc(d.properties.name)}</b>`+(layer=='places'?'':' · '+esc(L.fmt(d.properties[L.key]))))})
-    .on('mouseleave',()=>{hideTip();readout(sel)})
-    .on('click',(ev,d)=>{sel=d.properties;readout(sel);svg.selectAll('.prov').classed('on',x=>x.properties===sel)});
-  if(lake)svg.append('path').datum(lake.features[0]).attr('class','lake').attr('d',path);
+    .on('mouseenter',function(){d3.select(this).raise()})
+    .on('mouseleave',()=>{hideTip();readout(sel);svg.select('.prov.on').raise()})
+    .on('click',function(ev,d){sel=d.properties;readout(sel);svg.selectAll('.prov').classed('on',x=>x.properties===sel);d3.select(this).raise()});  if(lake)svg.append('path').datum(lake.features[0]).attr('class','lake').attr('d',path);
   if(W>=520)svg.append('g').selectAll('text').data(geo.features).join('text').attr('class','lbl')
     .attr('transform',d=>{let [x,y]=path.centroid(d);if(d.properties.name=='Gegharkunik')[x,y]=proj([45.45,40.05]);return `translate(${x},${y})`})
     .text(d=>d.properties.name);
